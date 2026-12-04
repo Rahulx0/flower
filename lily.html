@@ -5,45 +5,22 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Lily Point-Lines</title>
 <style>
-  *{box-sizing:border-box}
-  html,body{margin:0;height:100%;background:#000;overflow:hidden;color:#f7e8ec;font-family:Georgia,'Times New Roman',serif}
+  html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
   canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-  .veil{position:fixed;inset:0;z-index:2;pointer-events:none;background:radial-gradient(ellipse at 50% 48%,transparent 42%,rgba(0,0,0,.28) 100%)}
-  .header{position:fixed;z-index:4;top:clamp(22px,5vh,52px);left:clamp(22px,5vw,64px);pointer-events:none}
-  .eyebrow{margin:0 0 10px;color:#d9aab7;font:10px/1.2 Arial,sans-serif;letter-spacing:.28em;text-transform:uppercase}
-  h1{margin:0;font-size:clamp(25px,4vw,42px);font-weight:400;letter-spacing:.025em}
-  .subtitle{margin:9px 0 0;color:rgba(247,232,236,.58);font:12px/1.5 Arial,sans-serif;letter-spacing:.08em}
-  .footer{position:fixed;z-index:4;left:clamp(22px,5vw,64px);right:clamp(22px,5vw,64px);bottom:clamp(20px,4vh,40px);display:flex;align-items:center;justify-content:space-between;gap:16px}
-  .hint{color:rgba(247,232,236,.54);font:10px/1.4 Arial,sans-serif;letter-spacing:.16em;text-transform:uppercase}
-  .controls{display:flex;gap:10px;pointer-events:auto}
-  .control{border:1px solid rgba(239,191,204,.38);border-radius:999px;background:rgba(10,4,7,.52);color:#f7e8ec;padding:11px 16px;font:10px/1 Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;backdrop-filter:blur(8px);transition:background .2s,border-color .2s,transform .2s}
-  .control:hover{background:rgba(113,32,57,.48);border-color:rgba(255,208,220,.8);transform:translateY(-1px)}
-  .control:focus-visible{outline:2px solid #f4b7c7;outline-offset:3px}
-  .butterfly{position:fixed;z-index:3;left:0;top:0;width:38px;height:32px;pointer-events:none;will-change:transform;filter:drop-shadow(0 0 8px rgba(255,155,191,.55));}
+  #butterflies{position:fixed;inset:0;z-index:2;overflow:hidden;pointer-events:none;mask-image:radial-gradient(ellipse 40% 100% at 50% 50%,transparent 0 78%,#000 100%);-webkit-mask-image:radial-gradient(ellipse 40% 100% at 50% 50%,transparent 0 78%,#000 100%)}
+  .butterfly{position:fixed;left:0;top:0;width:62px;height:52px;pointer-events:none;will-change:transform;filter:drop-shadow(0 0 12px rgba(255,155,191,.65));}
   .butterfly svg{width:100%;height:100%;overflow:visible}
   .wing{transform-box:fill-box;transform-origin:100% 50%;animation:flap .34s ease-in-out infinite alternate}
   .wing.right{transform-origin:0% 50%;animation-delay:-.34s}
+  .glitter{fill:#ffe4ed;filter:drop-shadow(0 0 3px #ffb1ca);animation:sparkle var(--twinkle) ease-in-out infinite alternate}
   @keyframes flap{to{transform:scaleX(.16) rotateY(24deg)}}
-  @media(max-width:560px){.footer{align-items:flex-end}.hint{max-width:120px}.controls{flex-direction:column}.control{padding:10px 13px}.subtitle{max-width:220px}}
-  @media(prefers-reduced-motion:reduce){.wing{animation-duration:1.2s}.control{transition:none}}
+  @keyframes sparkle{from{opacity:.16}to{opacity:1}}
+  @media(prefers-reduced-motion:reduce){.wing,.glitter{animation-duration:1.4s}}
 </style>
 </head>
 <body>
-<canvas id="gl" aria-label="An animated pointillist lily against a dark background"></canvas>
-<div class="veil" aria-hidden="true"></div>
-<header class="header">
-  <p class="eyebrow">A study in quiet motion</p>
-  <h1>Lily Point-Lines</h1>
-  <p class="subtitle">A bloom, held somewhere between light and shadow.</p>
-</header>
+<canvas id="gl" aria-label="An animated pointillist lily with glittering butterflies in the background"></canvas>
 <div id="butterflies" aria-hidden="true"></div>
-<footer class="footer">
-  <span class="hint">Move your pointer to gently turn the bloom</span>
-  <div class="controls">
-    <button class="control" id="scatter" type="button">Scatter butterflies</button>
-    <button class="control" id="motion" type="button" aria-pressed="false">Pause motion</button>
-  </div>
-</footer>
 <script>
 
 const TAU = Math.PI * 2;
@@ -341,30 +318,25 @@ addEventListener('resize', resize); resize();
 
 const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
 addEventListener('pointermove', e => { mouse.tx = e.clientX / W * 2 - 1; mouse.ty = e.clientY / H * 2 - 1; });
-let paused = false, t = 0, last = performance.now();
-const motionButton = document.getElementById('motion');
+let t = 0, last = performance.now();
 const butterflyRoot = document.getElementById('butterflies');
 const butterflyNodes = [];
-const butterflySvg = '<svg viewBox="0 0 48 40" fill="none"><path d="M24 19.5C20 12 8 2 4 8c-4 7 5 15 18 13.5Z" fill="#f3a9c1" fill-opacity=".88" stroke="#ffe4ed" stroke-opacity=".85" stroke-width=".8"/><path d="M24 20.5C17 21 9 26 12 32c3 5 10 1 12-9Z" fill="#c86c8a" fill-opacity=".9" stroke="#ffe4ed" stroke-opacity=".7" stroke-width=".8"/><path class="wing right" d="M24 19.5C28 12 40 2 44 8c4 7-5 15-18 13.5Z" fill="#f3a9c1" fill-opacity=".88" stroke="#ffe4ed" stroke-opacity=".85" stroke-width=".8"/><path class="wing right" d="M24 20.5c7 .5 15 5.5 12 11.5-3 5-10 1-12-9Z" fill="#c86c8a" fill-opacity=".9" stroke="#ffe4ed" stroke-opacity=".7" stroke-width=".8"/><path d="M24 14c-1-6-4-8-6-9m6 9c1-6 4-8 6-9M24 17v8" stroke="#fff0cf" stroke-width="1.2" stroke-linecap="round"/><circle cx="24" cy="14" r="1.5" fill="#fff0cf"/></svg>';
-for(let i=0;i<7;i++){
+const butterflySvg = '<svg viewBox="0 0 48 40" fill="none"><path d="M24 19.5C20 12 8 2 4 8c-4 7 5 15 18 13.5Z" fill="#f3a9c1" fill-opacity=".88" stroke="#ffe4ed" stroke-opacity=".85" stroke-width=".8"/><path d="M24 20.5C17 21 9 26 12 32c3 5 10 1 12-9Z" fill="#c86c8a" fill-opacity=".9" stroke="#ffe4ed" stroke-opacity=".7" stroke-width=".8"/><path class="wing right" d="M24 19.5C28 12 40 2 44 8c4 7-5 15-18 13.5Z" fill="#f3a9c1" fill-opacity=".88" stroke="#ffe4ed" stroke-opacity=".85" stroke-width=".8"/><path class="wing right" d="M24 20.5c7 .5 15 5.5 12 11.5-3 5-10 1-12-9Z" fill="#c86c8a" fill-opacity=".9" stroke="#ffe4ed" stroke-opacity=".7" stroke-width=".8"/><path d="M24 14c-1-6-4-8-6-9m6 9c1-6 4-8 6-9M24 17v8" stroke="#fff0cf" stroke-width="1.2" stroke-linecap="round"/><circle cx="24" cy="14" r="1.5" fill="#fff0cf"/><circle class="glitter" cx="10" cy="10" r="1.1" style="--twinkle: .7s"/><circle class="glitter" cx="38" cy="15" r=".8" style="--twinkle: 1.1s"/><circle class="glitter" cx="17" cy="29" r=".9" style="--twinkle: .9s"/><circle class="glitter" cx="34" cy="28" r="1.2" style="--twinkle: .6s"/></svg>';
+for(let i=0;i<26;i++){
   const node=document.createElement('div');node.className='butterfly';node.innerHTML=butterflySvg;butterflyRoot.appendChild(node);
-  butterflyNodes.push({node,phase:i*1.73,orbit:.12+(i%3)*.075,speed:.12+(i%4)*.025,scatter:0,scale:.55+(i%3)*.16});
+  const angle=i*2.39996;
+  butterflyNodes.push({node,phase:angle,orbit:.34+(i%5)*.095,speed:.025+(i%7)*.004,scale:.48+(i%4)*.17,offset:i*11.7,turn:Math.atan2(Math.cos(angle),-Math.sin(angle))*180/Math.PI});
 }
-let scatterPulse=0;
-document.getElementById('scatter').addEventListener('click',()=>{scatterPulse++;butterflyNodes.forEach((b,i)=>{b.scatter=1.8+i*.12;b.phase+=1.3;});});
-motionButton.addEventListener('click',()=>{paused=!paused;motionButton.textContent=paused?'Resume motion':'Pause motion';motionButton.setAttribute('aria-pressed',String(paused));last=performance.now();});
-addEventListener('keydown', e => { if (e.key === ' ' && !/BUTTON|INPUT/.test(document.activeElement.tagName)) { paused = !paused; motionButton.textContent=paused?'Resume motion':'Pause motion';motionButton.setAttribute('aria-pressed',String(paused));last=performance.now();e.preventDefault(); } });
 
 function frameLoop(now) {
-  const dt = Math.min(0.05, (now - last) / 1000); last = now; if (!paused) t += dt;
+  const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt;
   mouse.x += (mouse.tx - mouse.x) * 0.05; mouse.y += (mouse.ty - mouse.y) * 0.05;
   for(let i=0;i<butterflyNodes.length;i++){
     const b=butterflyNodes[i];
-    if(!paused){b.phase+=dt*b.speed*6;b.scatter=Math.max(0,b.scatter-dt);}
-    const burst=b.scatter>0?Math.sin((1.8-b.scatter)*10+i)*b.scatter*90:0;
-    const x=W*(.5+Math.sin(b.phase)*b.orbit)+mouse.x*W*.025+Math.cos(b.phase*1.7)*burst;
-    const y=H*(.48+Math.cos(b.phase*.73)*b.orbit*.75)+mouse.y*H*.025+Math.sin(b.phase*1.3)*burst;
-    b.node.style.transform=`translate3d(${x}px,${y}px,0) translate(-50%,-50%) scale(${b.scale}) rotate(${Math.sin(b.phase)*22}deg)`;
+    b.phase+=dt*b.speed*6;
+    const x=W*(.5+Math.sin(b.phase)*b.orbit)+Math.cos(b.phase*1.7+b.offset)*W*.035;
+    const y=H*(.5+Math.cos(b.phase*.73)*b.orbit*.88)+Math.sin(b.phase*1.3+b.offset)*H*.035;
+    b.node.style.transform=`translate3d(${x}px,${y}px,0) translate(-50%,-50%) scale(${b.scale}) rotate(${b.turn+Math.sin(b.phase)*18}deg)`;
   }
   const ay = Math.sin(t * 0.23) * 0.10 + mouse.x * 0.28, ax = Math.sin(t * 0.17 + 1) * 0.04 + mouse.y * 0.16;
   const cy = Math.cos(ay), sy = Math.sin(ay), cx = Math.cos(ax), sx = Math.sin(ax);
